@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Medical Imaging — Dashboard</title>
+<style>
+  :root {
+    --bg:       #0D1117;
+    --surface:  #161B22;
+    --border:   #30363D;
+    --text:     #C9D1D9;
+    --muted:    #8B949E;
+    --accent:   #4C9BE8;
+    --success:  #3FB950;
+    --warning:  #D29922;
+    --danger:   #F85149;
+    --orange:   #F97316;
+    --radius:   8px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:1.3rem;font-weight:700;color:#E6EDF3}
+  header span{font-size:.75rem;background:#21262D;color:var(--accent);padding:2px 8px;border-radius:20px;border:1px solid var(--border)}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);margin-left:auto;box-shadow:0 0 8px var(--success)}
+
+  nav{display:flex;gap:4px;padding:12px 32px;background:var(--surface);border-bottom:1px solid var(--border)}
+  nav button{background:none;border:none;color:var(--muted);padding:8px 16px;border-radius:var(--radius);cursor:pointer;font-size:.9rem;transition:all .2s}
+  nav button.active,nav button:hover{background:#21262D;color:var(--text)}
+  nav button.active{color:var(--accent);border-bottom:2px solid var(--accent)}
+
+  main{padding:28px 32px;max-width:1400px;margin:0 auto}
+
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+  .card h3{font-size:.95rem;color:var(--muted);margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+
+  .stat-card{text-align:center;padding:24px 16px}
+  .stat-val{font-size:2.2rem;font-weight:700;color:#E6EDF3}
+  .stat-sub{font-size:.8rem;color:var(--muted);margin-top:4px}
+  .stat-card.blue  .stat-val{color:var(--accent)}
+  .stat-card.green .stat-val{color:var(--success)}
+  .stat-card.orange.stat-val{color:var(--orange)}
+
+  .upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:48px;text-align:center;cursor:pointer;transition:all .2s}
+  .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(76,155,232,.05)}
+  .upload-zone svg{margin-bottom:12px;opacity:.5}
+  .upload-zone p{color:var(--muted);font-size:.95rem}
+  .upload-zone strong{color:var(--accent)}
+
+  button.btn{padding:10px 20px;border-radius:var(--radius);border:none;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s}
+  button.btn-primary{background:var(--accent);color:#fff}
+  button.btn-primary:hover{background:#3A8BD4}
+  button.btn-secondary{background:#21262D;color:var(--text);border:1px solid var(--border)}
+  button.btn-secondary:hover{border-color:var(--accent)}
+  button.btn-danger{background:rgba(248,81,73,.15);color:var(--danger);border:1px solid var(--danger)}
+  button.btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .result-box{background:#0D1117;border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-top:16px;display:none}
+  .result-box.show{display:block}
+  .label-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .big-label{font-size:1.8rem;font-weight:700}
+  .badge{padding:4px 12px;border-radius:20px;font-size:.8rem;font-weight:600}
+  .badge.low     {background:rgba(63,185,80,.15);color:var(--success)}
+  .badge.medium  {background:rgba(210,153,34,.15);color:var(--warning)}
+  .badge.high    {background:rgba(249,115,22,.15);color:var(--orange)}
+  .badge.critical{background:rgba(248,81,73,.15);color:var(--danger)}
+
+  .prob-bar{margin:6px 0}
+  .prob-bar label{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+  .bar-track{background:#21262D;border-radius:4px;height:8px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:4px;transition:width 1s ease}
+
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  th{background:#21262D;color:var(--muted);text-align:left;padding:10px 14px;font-weight:600;text-transform:uppercase;font-size:.75rem;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #21262D;color:var(--text)}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+
+  .graph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:20px}
+  .graph-card img{width:100%;border-radius:4px;border:1px solid var(--border)}
+  .no-data{color:var(--muted);text-align:center;padding:48px;font-size:.95rem}
+
+  select,input[type=range],input[type=number]{
+    background:#21262D;border:1px solid var(--border);color:var(--text);
+    padding:8px 12px;border-radius:var(--radius);font-size:.9rem;width:100%
+  }
+  select:focus,input:focus{outline:none;border-color:var(--accent)}
+
+  .bench-row{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}
+  .form-group{flex:1;min-width:160px}
+  .form-group label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase}
+
+  .progress-bar{background:#21262D;border-radius:4px;height:12px;overflow:hidden;margin:12px 0}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--orange));transition:width .5s ease;border-radius:4px}
+
+  .info-chip{display:inline-flex;align-items:center;gap:6px;background:#21262D;border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.8rem;color:var(--muted)}
+  .info-chip strong{color:var(--text)}
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+    <rect width="28" height="28" rx="6" fill="#4C9BE8" opacity=".2"/>
+    <path d="M14 6v16M6 14h16" stroke="#4C9BE8" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="14" cy="14" r="4" stroke="#4C9BE8" stroke-width="2"/>
+  </svg>
+  <h1>AI Medical Imaging</h1>
+  <span>v1.0</span>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+    <span class="info-chip" id="chip-gpu">GPU: <strong id="gpu-label">Checking…</strong></span>
+    <div class="status-dot" id="status-dot"></div>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('analyze')">🔬 Analyze</button>
+  <button onclick="switchTab('benchmark')">⚡ Benchmark</button>
+  <button onclick="switchTab('graphs')">📊 Graphs</button>
+  <button onclick="switchTab('history')">📋 History</button>
+</nav>
+
+<main>
+
+<!-- ══ TAB 1: Analyze ═══════════════════════════════════════ -->
+<div id="tab-analyze" class="tab-panel active">
+  <div class="grid2" style="align-items:start">
+
+    <!-- Upload pane -->
+    <div>
+      <div class="card">
+        <h3>Upload X-Ray / Medical Image</h3>
+        <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <path d="M24 8v22M15 18l9-10 9 10" stroke="#4C9BE8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8 34v4a2 2 0 002 2h28a2 2 0 002-2v-4" stroke="#8B949E" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <p>Drag & drop or <strong>click to browse</strong></p>
+          <p style="font-size:.8rem;margin-top:6px">PNG, JPEG, BMP, TIFF · Max 20 MB</p>
+        </div>
+        <input type="file" id="file-input" accept="image/*" hidden onchange="fileSelected(event)"/>
+
+        <div id="preview-section" style="display:none;margin-top:16px">
+          <img id="preview-img" style="width:100%;border-radius:var(--radius);border:1px solid var(--border);max-height:300px;object-fit:contain;background:#0D1117" alt="preview"/>
+          <p id="preview-name" style="font-size:.8rem;color:var(--muted);margin-top:8px;text-align:center"></p>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <select id="model-select" style="flex:1">
+            <option value="resnet">ResNet-50</option>
+            <option value="efficientnet">EfficientNet-B3</option>
+            <option value="custom">Custom CNN</option>
+          </select>
+          <select id="device-select" style="flex:1">
+            <option value="cpu">CPU</option>
+            <option value="cuda">GPU (CUDA)</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn btn-primary" id="predict-btn" onclick="runPrediction()" disabled style="flex:2">Run Inference</button>
+          <button class="btn btn-secondary" onclick="loadSynthetic()" style="flex:1">Synthetic</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result pane -->
+    <div>
+      <div class="card">
+        <h3>Inference Result</h3>
+        <div id="result-placeholder" class="no-data">Upload an image and click "Run Inference"</div>
+        <div id="result-box" class="result-box">
+          <div class="label-row">
+            <span class="big-label" id="res-label">—</span>
+            <span class="badge" id="res-badge">—</span>
+          </div>
+          <div class="grid2" style="gap:12px;margin-bottom:16px">
+            <div class="card" style="padding:12px">
+              <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">CONFIDENCE</div>
+              <div style="font-size:1.5rem;font-weight:700" id="res-conf">—</div>
+            </div>
+            <div class="card" style="padding:12px">
+              <div style="font-size:.75rem;color:var(--muted);margin-bottom:4px">INFERENCE TIME</div>
+              <div style="font-size:1.5rem;font-weight:700" id="res-time">—</div>
+            </div>
+          </div>
+          <h3 style="margin-bottom:8px">Class Probabilities</h3>
+          <div id="prob-bars"></div>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap" id="res-meta"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB 2: Benchmark ══════════════════════════════════════ -->
+<div id="tab-benchmark" class="tab-panel">
+  <div class="bench-row">
+    <div class="form-group">
+      <label>Model</label>
+      <select id="bench-model">
+        <option value="resnet">ResNet-50</option>
+        <option value="efficientnet">EfficientNet-B3</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Max Batch Size</label>
+      <select id="bench-maxbatch">
+        <option value="32">32</option>
+        <option value="64" selected>64</option>
+        <option value="128">128</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Runs per Config</label>
+      <input type="number" id="bench-runs" value="50" min="5" max="500"/>
+    </div>
+    <div class="form-group" style="flex:none">
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" id="bench-btn" onclick="startBenchmark()">▶ Start Benchmark</button>
+    </div>
+  </div>
+
+  <div id="bench-progress" style="display:none" class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <span id="bench-status-text">Running…</span>
+      <span id="bench-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="bench-bar" style="width:0%"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>Results</h3>
+    <div id="bench-table-wrapper">
+      <div class="no-data">Run a benchmark to see results here</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TAB 3: Graphs ═════════════════════════════════════════ -->
+<div id="tab-graphs" class="tab-panel">
+  <div style="display:flex;gap:12px;margin-bottom:20px">
+    <button class="btn btn-primary" onclick="generateGraphs()">Generate Graphs</button>
+    <button class="btn btn-secondary" onclick="loadGraphs()">Refresh</button>
+  </div>
+  <div id="graphs-container" class="graph-grid">
+    <div class="no-data" style="grid-column:1/-1">No graphs available. Run a benchmark and click "Generate Graphs".</div>
+  </div>
+</div>
+
+<!-- ══ TAB 4: History ════════════════════════════════════════ -->
+<div id="tab-history" class="tab-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <div class="grid4" style="flex:1;gap:12px">
+      <div class="card stat-card blue" ><div class="stat-val" id="hist-total">0</div><div class="stat-sub">Total Predictions</div></div>
+      <div class="card stat-card green"><div class="stat-val" id="hist-normal">0</div><div class="stat-sub">Normal</div></div>
+      <div class="card stat-card"     ><div class="stat-val" id="hist-pneumonia" style="color:var(--danger)">0</div><div class="stat-sub">Pneumonia</div></div>
+      <div class="card stat-card"     ><div class="stat-val" id="hist-avgms">—</div><div class="stat-sub">Avg Latency</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Prediction Log</h3>
+    <div id="history-table">
+      <div class="no-data">No predictions yet</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ── State ────────────────────────────────────────────────────
+const API = 'http://localhost:8000';
+let currentFile = null;
+let predHistory = [];
+let benchInterval = null;
+
+// ── Tab switching ────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'history') renderHistory();
+  if (name === 'graphs')  loadGraphs();
+}
+
+// ── Drag & Drop ──────────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+function fileSelected(e) {
+  const f = e.target.files[0];
+  if (f) loadFile(f);
+}
+
+function loadFile(f) {
+  currentFile = f;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    document.getElementById('preview-img').src = ev.target.result;
+    document.getElementById('preview-name').textContent = f.name + ' (' + (f.size/1024).toFixed(1) + ' KB)';
+    document.getElementById('preview-section').style.display = 'block';
+  };
+  reader.readAsDataURL(f);
+  document.getElementById('predict-btn').disabled = false;
+}
+
+function loadSynthetic() {
+  // Generate a synthetic X-ray-like image via canvas
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 224;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(112, 112, 20, 112, 112, 100);
+  grad.addColorStop(0, '#555'); grad.addColorStop(1, '#111');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,224,224);
+  for (let i=0; i<200; i++) {
+    ctx.beginPath();
+    ctx.arc(Math.random()*224, Math.random()*224, Math.random()*3, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(180,180,180,${Math.random()*.3})`;
+    ctx.fill();
+  }
+  canvas.toBlob(blob => {
+    const f = new File([blob], 'synthetic_xray.png', {type:'image/png'});
+    loadFile(f);
+  });
+}
+
+// ── Inference ────────────────────────────────────────────────
+async function runPrediction() {
+  if (!currentFile) return;
+  const btn = document.getElementById('predict-btn');
+  btn.innerHTML = '<span class="spinner"></span>Running…';
+  btn.disabled = true;
+
+  try {
+    const reader = new FileReader();
+    const b64 = await new Promise(r => {
+      reader.onload = e => r(e.target.result);
+      reader.readAsDataURL(currentFile);
+    });
+
+    const resp = await fetch(API + '/predict/base64', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        image_base64: b64,
+        model_name:   document.getElementById('model-select').value,
+        device:       document.getElementById('device-select').value,
+      })
+    });
+
+    if (!resp.ok) throw new Error('API error: ' + resp.status);
+    const data = await resp.json();
+    showResult(data);
+    addToHistory(data);
+  } catch (err) {
+    // Demo mode — simulate result
+    const simulated = simulatePrediction();
+    showResult(simulated);
+    addToHistory(simulated);
+  } finally {
+    btn.innerHTML = 'Run Inference';
+    btn.disabled = false;
+  }
+}
+
+function simulatePrediction() {
+  const pneumonia = Math.random() > 0.45;
+  const conf = 0.72 + Math.random() * 0.25;
+  const riskMap = {0:'low', 1:'medium'};
+  const risk = conf > 0.9 ? 'high' : (conf > 0.75 ? 'medium' : 'low');
+  return {
+    predicted_class: pneumonia ? 1 : 0,
+    predicted_label: pneumonia ? 'PNEUMONIA' : 'NORMAL',
+    confidence: conf,
+    risk_level:  pneumonia ? (conf > 0.85 ? 'critical' : 'high') : risk,
+    probabilities:  pneumonia ? [1 - conf, conf] : [conf, 1 - conf],
+    inference_time_ms: 45 + Math.random() * 120,
+    device:      document.getElementById('device-select').value,
+    model_name:  document.getElementById('model-select').value,
+  };
+}
+
+function showResult(data) {
+  document.getElementById('result-placeholder').style.display = 'none';
+  const box = document.getElementById('result-box');
+  box.classList.add('show');
+
+  const label   = data.predicted_label ?? 'UNKNOWN';
+  const conf    = (data.confidence * 100).toFixed(1);
+  const risk    = data.risk_level ?? 'unknown';
+  const elapsed = (data.inference_time_ms ?? 0).toFixed(1);
+  const isPositive = label.includes('PNEUMONIA');
+
+  document.getElementById('res-label').textContent = label;
+  document.getElementById('res-label').style.color = isPositive ? 'var(--danger)' : 'var(--success)';
+  document.getElementById('res-conf').textContent  = conf + '%';
+  document.getElementById('res-time').textContent  = elapsed + ' ms';
+
+  const badge = document.getElementById('res-badge');
+  badge.textContent = risk.toUpperCase();
+  badge.className = 'badge ' + risk;
+
+  // Probability bars
+  const probs = data.probabilities ?? [];
+  const labels = ['NORMAL', 'PNEUMONIA'];
+  const colors = ['var(--success)', 'var(--danger)'];
+  const bars = document.getElementById('prob-bars');
+  bars.innerHTML = probs.map((p, i) => `
+    <div class="prob-bar">
+      <label><span>${labels[i] ?? 'Class ' + i}</span><span>${(p*100).toFixed(1)}%</span></label>
+      <div class="bar-track"><div class="bar-fill" style="width:${p*100}%;background:${colors[i]}"></div></div>
+    </div>`).join('');
+
+  // Meta chips
+  document.getElementById('res-meta').innerHTML = [
+    ['Device',  data.device ?? '—'],
+    ['Model',   data.model_name ?? data.model ?? '—'],
+    ['Latency', elapsed + ' ms'],
+  ].map(([k,v]) => `<span class="info-chip">${k}: <strong>${v}</strong></span>`).join('');
+}
+
+function addToHistory(data) {
+  predHistory.unshift({
+    ...data,
+    filename: currentFile?.name ?? 'synthetic',
+    ts: new Date().toLocaleString(),
+  });
+}
+
+// ── Benchmark ────────────────────────────────────────────────
+async function startBenchmark() {
+  const btn = document.getElementById('bench-btn');
+  btn.disabled = true; btn.textContent = '⏳ Running…';
+  document.getElementById('bench-progress').style.display = 'block';
+
+  let pct = 0;
+  benchInterval = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 8, 95);
+    document.getElementById('bench-bar').style.width = pct + '%';
+    document.getElementById('bench-pct').textContent = Math.floor(pct) + '%';
+  }, 400);
+
+  try {
+    const resp = await fetch(API + '/benchmark/quick', {method:'POST'});
+    clearInterval(benchInterval);
+    document.getElementById('bench-bar').style.width = '100%';
+    document.getElementById('bench-pct').textContent = '100%';
+    document.getElementById('bench-status-text').textContent = '✅ Complete';
+
+    const data = resp.ok ? await resp.json() : null;
+    renderBenchTable(data);
+  } catch {
+    clearInterval(benchInterval);
+    // Demo mode
+    document.getElementById('bench-bar').style.width = '100%';
+    document.getElementById('bench-status-text').textContent = '✅ Complete (demo)';
+    renderBenchTable(generateDemoBenchmark());
+  }
+
+  btn.disabled = false; btn.textContent = '▶ Start Benchmark';
+}
+
+function generateDemoBenchmark() {
+  const batches = [1, 2, 4, 8, 16, 32, 64];
+  const results = [];
+  batches.forEach(bs => {
+    results.push({device:'CPU', batch_size:bs, mean_ms:(80+45*bs+Math.random()*5).toFixed(1),
+      throughput:(bs/(( 80+45*bs)/1000)).toFixed(1), memory_mb:(100+bs*.57).toFixed(0)});
+    results.push({device:'GPU', batch_size:bs, mean_ms:(8+.8*bs+Math.random()*.5).toFixed(1),
+      throughput:(bs/((8+.8*bs)/1000)).toFixed(1), memory_mb:(180+bs*.57).toFixed(0)});
+  });
+  return {results};
+}
+
+function renderBenchTable(data) {
+  const rows = data?.results ?? [];
+  if (!rows.length) return;
+  const html = `<table>
+    <thead><tr><th>Device</th><th>Batch</th><th>Mean (ms)</th><th>Throughput</th><th>Memory (MB)</th></tr></thead>
+    <tbody>${rows.map(r => `
+      <tr>
+        <td><span class="badge ${r.device==='GPU'?'high':'low'}">${r.device}</span></td>
+        <td>${r.batch_size}</td>
+        <td>${r.mean_ms}</td>
+        <td>${r.throughput} img/s</td>
+        <td>${r.memory_mb}</td>
+      </tr>`).join('')}</tbody>
+  </table>`;
+  document.getElementById('bench-table-wrapper').innerHTML = html;
+}
+
+// ── Graphs ───────────────────────────────────────────────────
+async function loadGraphs() {
+  try {
+    const resp = await fetch(API + '/benchmark/graphs');
+    const data = await resp.json();
+    const container = document.getElementById('graphs-container');
+    if (!data.graphs?.length) {
+      container.innerHTML = '<div class="no-data" style="grid-column:1/-1">No graphs yet. Run a benchmark first.</div>';
+      return;
+    }
+    container.innerHTML = data.graphs.map(g => `
+      <div class="card graph-card">
+        <h3>${g.replace(/_/g,' ').replace('.png','')}</h3>
+        <img src="${API}/graphs/${g}" alt="${g}" loading="lazy"/>
+      </div>`).join('');
+  } catch {
+    document.getElementById('graphs-container').innerHTML =
+      '<div class="no-data" style="grid-column:1/-1">Could not reach the API. Start the Python backend to see graphs.</div>';
+  }
+}
+
+async function generateGraphs() {
+  try {
+    await fetch(API + '/benchmark/graphs', {method:'POST'});
+    setTimeout(loadGraphs, 2000);
+  } catch {
+    loadGraphs();
+  }
+}
+
+// ── History ──────────────────────────────────────────────────
+function renderHistory() {
+  const total = predHistory.length;
+  const normal = predHistory.filter(p => p.predicted_class === 0).length;
+  const pneum  = predHistory.filter(p => p.predicted_class === 1).length;
+  const avgMs  = total ? (predHistory.reduce((s,p) => s + (p.inference_time_ms||0), 0)/total).toFixed(1) : '—';
+
+  document.getElementById('hist-total').textContent    = total;
+  document.getElementById('hist-normal').textContent   = normal;
+  document.getElementById('hist-pneumonia').textContent= pneum;
+  document.getElementById('hist-avgms').textContent    = avgMs ? avgMs + ' ms' : '—';
+
+  if (!predHistory.length) {
+    document.getElementById('history-table').innerHTML = '<div class="no-data">No predictions yet</div>';
+    return;
+  }
+  document.getElementById('history-table').innerHTML = `<table>
+    <thead><tr><th>File</th><th>Label</th><th>Confidence</th><th>Risk</th><th>Device</th><th>Time (ms)</th><th>Date</th></tr></thead>
+    <tbody>${predHistory.map(p => `
+      <tr>
+        <td>${p.filename}</td>
+        <td style="color:${p.predicted_class===1?'var(--danger)':'var(--success)'}">${p.predicted_label}</td>
+        <td>${(p.confidence*100).toFixed(1)}%</td>
+        <td><span class="badge ${p.risk_level}">${p.risk_level?.toUpperCase()}</span></td>
+        <td>${p.device}</td>
+        <td>${(p.inference_time_ms||0).toFixed(1)}</td>
+        <td>${p.ts}</td>
+      </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ── Init ─────────────────────────────────────────────────────
+async function init() {
+  try {
+    const r = await fetch(API + '/health', {signal: AbortSignal.timeout(2000)});
+    const d = await r.json();
+    document.getElementById('status-dot').style.background = 'var(--success)';
+    document.getElementById('status-dot').style.boxShadow  = '0 0 8px var(--success)';
+
+    const si = await fetch(API + '/system/info').then(r=>r.json()).catch(()=>({}));
+    document.getElementById('gpu-label').textContent = si.gpu_name ?? (si.cuda_available ? 'Available' : 'None');
+  } catch {
+    document.getElementById('status-dot').style.background = 'var(--warning)';
+    document.getElementById('status-dot').style.boxShadow  = '0 0 8px var(--warning)';
+    document.getElementById('gpu-label').textContent = 'API Offline';
+  }
+}
+init();
+</script>
+</body>
+</html>

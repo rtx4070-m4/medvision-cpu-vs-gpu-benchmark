@@ -1,0 +1,316 @@
+<Window x:Class="AIMedicalImaging.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AI Medical Imaging — Desktop Client"
+        Height="780" Width="1100"
+        Background="#0D1117"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Resources>
+    <Style x:Key="CardStyle" TargetType="Border">
+      <Setter Property="Background"     Value="#161B22"/>
+      <Setter Property="BorderBrush"    Value="#30363D"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius"   Value="8"/>
+      <Setter Property="Padding"        Value="20"/>
+      <Setter Property="Margin"         Value="0,0,0,16"/>
+    </Style>
+    <Style x:Key="LabelStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#8B949E"/>
+      <Setter Property="FontSize"   Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin"     Value="0,0,0,4"/>
+    </Style>
+    <Style x:Key="PrimaryBtn" TargetType="Button">
+      <Setter Property="Background"  Value="#4C9BE8"/>
+      <Setter Property="Foreground"  Value="White"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding"     Value="16,8"/>
+      <Setter Property="FontWeight"  Value="SemiBold"/>
+      <Setter Property="Cursor"      Value="Hand"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#3A8BD4"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="SecBtn" TargetType="Button">
+      <Setter Property="Background"  Value="#21262D"/>
+      <Setter Property="Foreground"  Value="#C9D1D9"/>
+      <Setter Property="BorderBrush" Value="#30363D"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding"     Value="16,8"/>
+      <Setter Property="FontWeight"  Value="SemiBold"/>
+      <Setter Property="Cursor"      Value="Hand"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="52"/>   <!-- Header -->
+      <RowDefinition Height="44"/>   <!-- Nav -->
+      <RowDefinition Height="*"/>    <!-- Content -->
+      <RowDefinition Height="32"/>   <!-- Status bar -->
+    </Grid.RowDefinitions>
+
+    <!-- ── Header ── -->
+    <Border Grid.Row="0" Background="#161B22" BorderBrush="#30363D" BorderThickness="0,0,0,1">
+      <StackPanel Orientation="Horizontal" Margin="20,0" VerticalAlignment="Center">
+        <Ellipse Width="10" Height="10" Fill="#3FB950" Margin="0,0,10,0"/>
+        <TextBlock Text="AI Medical Imaging" FontSize="16" FontWeight="Bold"
+                   Foreground="#E6EDF3"/>
+        <Border Background="#21262D" BorderBrush="#30363D" BorderThickness="1"
+                CornerRadius="10" Margin="10,0,0,0" Padding="6,2">
+          <TextBlock Text="v1.0  |  Desktop Client" FontSize="11" Foreground="#4C9BE8"/>
+        </Border>
+        <TextBlock x:Name="TxtApiStatus" Text="● API: Connecting…"
+                   FontSize="11" Foreground="#D29922" Margin="20,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+    </Border>
+
+    <!-- ── Nav ── -->
+    <Border Grid.Row="1" Background="#161B22" BorderBrush="#30363D" BorderThickness="0,0,0,1">
+      <StackPanel Orientation="Horizontal" Margin="16,0">
+        <Button Content="🔬  Analyze"   Tag="analyze"   Click="NavClick" Margin="0,0,4,0"
+                Style="{StaticResource SecBtn}" x:Name="BtnAnalyze"/>
+        <Button Content="⚡  Benchmark" Tag="benchmark" Click="NavClick" Margin="0,0,4,0"
+                Style="{StaticResource SecBtn}" x:Name="BtnBenchmark"/>
+        <Button Content="📋  History"   Tag="history"   Click="NavClick"
+                Style="{StaticResource SecBtn}" x:Name="BtnHistory"/>
+      </StackPanel>
+    </Border>
+
+    <!-- ── Content ── -->
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+      <Grid Margin="20,16">
+
+        <!-- ANALYZE PANEL -->
+        <Grid x:Name="PanelAnalyze">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="16"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+
+          <!-- Left: Upload -->
+          <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+            <StackPanel>
+              <TextBlock Text="UPLOAD IMAGE" Style="{StaticResource LabelStyle}"/>
+              <Border x:Name="DropZone" Background="#0D1117" BorderBrush="#30363D"
+                      BorderThickness="2" CornerRadius="8" Height="200"
+                      AllowDrop="True" Drop="OnFileDrop" DragOver="OnDragOver"
+                      MouseLeftButtonUp="SelectFile" Cursor="Hand">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock Text="⬆" FontSize="36" HorizontalAlignment="Center" Foreground="#4C9BE8"/>
+                  <TextBlock Text="Drag &amp; Drop or Click" HorizontalAlignment="Center"
+                             Foreground="#8B949E" Margin="0,8,0,0"/>
+                  <TextBlock Text="PNG · JPEG · DICOM" HorizontalAlignment="Center"
+                             Foreground="#6E7681" FontSize="11" Margin="0,4,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <Image x:Name="PreviewImage" Margin="0,12,0,0" MaxHeight="240"
+                     Stretch="Uniform" Visibility="Collapsed"/>
+
+              <TextBlock x:Name="TxtFileName" Foreground="#6E7681" FontSize="11"
+                         HorizontalAlignment="Center" Margin="0,6,0,0"/>
+
+              <TextBlock Text="Model" Style="{StaticResource LabelStyle}" Margin="0,16,0,4"/>
+              <ComboBox x:Name="CmbModel" Background="#21262D" Foreground="#C9D1D9"
+                        BorderBrush="#30363D" Padding="8,4">
+                <ComboBoxItem Content="ResNet-50"       IsSelected="True"/>
+                <ComboBoxItem Content="EfficientNet-B3"/>
+                <ComboBoxItem Content="Custom CNN"/>
+              </ComboBox>
+
+              <TextBlock Text="Device" Style="{StaticResource LabelStyle}" Margin="0,12,0,4"/>
+              <ComboBox x:Name="CmbDevice" Background="#21262D" Foreground="#C9D1D9"
+                        BorderBrush="#30363D" Padding="8,4">
+                <ComboBoxItem Content="CPU"       IsSelected="True"/>
+                <ComboBoxItem Content="GPU (CUDA)"/>
+              </ComboBox>
+
+              <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button x:Name="BtnPredict" Content="▶  Run Inference" IsEnabled="False"
+                        Style="{StaticResource PrimaryBtn}" Click="RunInference"
+                        Width="180" Height="36"/>
+                <Button Content="Synthetic" Style="{StaticResource SecBtn}" Margin="10,0,0,0"
+                        Click="LoadSynthetic" Height="36" Padding="12,0"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Right: Results -->
+          <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+            <StackPanel x:Name="ResultPanel">
+              <TextBlock Text="INFERENCE RESULT" Style="{StaticResource LabelStyle}"/>
+
+              <!-- Placeholder -->
+              <TextBlock x:Name="TxtResultPlaceholder"
+                         Text="Upload an image and click Run Inference"
+                         Foreground="#6E7681" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" Margin="0,80"/>
+
+              <!-- Actual result -->
+              <StackPanel x:Name="ResultContent" Visibility="Collapsed">
+                <TextBlock x:Name="TxtLabel" FontSize="28" FontWeight="Bold"
+                           Foreground="#3FB950" Margin="0,0,0,8"/>
+                <WrapPanel Margin="0,0,0,16">
+                  <Border x:Name="BadgeRisk" CornerRadius="12" Padding="8,3" Margin="0,0,8,0">
+                    <TextBlock x:Name="TxtRisk" FontSize="12" FontWeight="SemiBold"/>
+                  </Border>
+                  <Border Background="#21262D" CornerRadius="12" Padding="8,3" Margin="0,0,8,0">
+                    <TextBlock x:Name="TxtDevice" Foreground="#8B949E" FontSize="12"/>
+                  </Border>
+                </WrapPanel>
+
+                <Grid Margin="0,0,0,16">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/>
+                  </Grid.ColumnDefinitions>
+                  <Border Grid.Column="0" Background="#0D1117" BorderBrush="#30363D"
+                          BorderThickness="1" CornerRadius="6" Padding="12">
+                    <StackPanel>
+                      <TextBlock Text="CONFIDENCE" Style="{StaticResource LabelStyle}"/>
+                      <TextBlock x:Name="TxtConf" FontSize="24" FontWeight="Bold" Foreground="#E6EDF3"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="2" Background="#0D1117" BorderBrush="#30363D"
+                          BorderThickness="1" CornerRadius="6" Padding="12">
+                    <StackPanel>
+                      <TextBlock Text="LATENCY" Style="{StaticResource LabelStyle}"/>
+                      <TextBlock x:Name="TxtLatency" FontSize="24" FontWeight="Bold" Foreground="#E6EDF3"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <TextBlock Text="PROBABILITIES" Style="{StaticResource LabelStyle}"/>
+                <ItemsControl x:Name="ProbBars" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="0,0,0,8">
+                        <Grid>
+                          <TextBlock Text="{Binding Label}" Foreground="#C9D1D9" FontSize="12"/>
+                          <TextBlock Text="{Binding PctStr}" HorizontalAlignment="Right"
+                                     Foreground="#8B949E" FontSize="12"/>
+                        </Grid>
+                        <Border Background="#21262D" Height="8" CornerRadius="4" Margin="0,4,0,0">
+                          <Border Width="{Binding Width}" HorizontalAlignment="Left"
+                                  Background="{Binding Color}" CornerRadius="4"/>
+                        </Border>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- BENCHMARK PANEL -->
+        <Grid x:Name="PanelBenchmark" Visibility="Collapsed">
+          <StackPanel>
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock Text="BENCHMARK CONFIGURATION" Style="{StaticResource LabelStyle}"/>
+                <WrapPanel Margin="0,8,0,16">
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Text="Max Batch Size" Style="{StaticResource LabelStyle}"/>
+                    <ComboBox x:Name="CmbBatchMax" Width="120" Background="#21262D"
+                              Foreground="#C9D1D9" BorderBrush="#30363D" Padding="8,4">
+                      <ComboBoxItem Content="32"/><ComboBoxItem Content="64" IsSelected="True"/>
+                      <ComboBoxItem Content="128"/>
+                    </ComboBox>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,24,0">
+                    <TextBlock Text="Runs per Config" Style="{StaticResource LabelStyle}"/>
+                    <TextBox x:Name="TxtRuns" Text="50" Width="80" Background="#21262D"
+                             Foreground="#C9D1D9" BorderBrush="#30363D" Padding="8,4"/>
+                  </StackPanel>
+                  <StackPanel VerticalAlignment="Bottom">
+                    <Button Content="▶  Start Benchmark" Style="{StaticResource PrimaryBtn}"
+                            Click="StartBenchmark" x:Name="BtnStartBench" Height="36"/>
+                  </StackPanel>
+                </WrapPanel>
+
+                <TextBlock x:Name="TxtBenchStatus" Foreground="#8B949E" FontSize="12" Margin="0,0,0,8"/>
+                <ProgressBar x:Name="BenchProgress" Height="10" Minimum="0" Maximum="100"
+                             Value="0" Foreground="#4C9BE8" Background="#21262D" Visibility="Collapsed"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock Text="RESULTS" Style="{StaticResource LabelStyle}"/>
+                <DataGrid x:Name="BenchGrid" AutoGenerateColumns="False"
+                          Background="#0D1117" Foreground="#C9D1D9"
+                          GridLinesVisibility="Horizontal" RowBackground="#161B22"
+                          AlternatingRowBackground="#0D1117" BorderThickness="0"
+                          HeadersVisibility="Column" IsReadOnly="True" Margin="0,8,0,0">
+                  <DataGrid.ColumnHeaderStyle>
+                    <Style TargetType="DataGridColumnHeader">
+                      <Setter Property="Background" Value="#21262D"/>
+                      <Setter Property="Foreground" Value="#8B949E"/>
+                      <Setter Property="Padding"    Value="10,6"/>
+                      <Setter Property="FontSize"   Value="11"/>
+                    </Style>
+                  </DataGrid.ColumnHeaderStyle>
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="Device"    Binding="{Binding Device}"    Width="80"/>
+                    <DataGridTextColumn Header="Batch"     Binding="{Binding Batch}"     Width="60"/>
+                    <DataGridTextColumn Header="Mean (ms)" Binding="{Binding MeanMs}"    Width="100"/>
+                    <DataGridTextColumn Header="P95 (ms)"  Binding="{Binding P95Ms}"     Width="100"/>
+                    <DataGridTextColumn Header="Throughput"Binding="{Binding Throughput}"Width="*"/>
+                    <DataGridTextColumn Header="Mem (MB)"  Binding="{Binding MemMb}"     Width="90"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+
+        <!-- HISTORY PANEL -->
+        <Grid x:Name="PanelHistory" Visibility="Collapsed">
+          <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+              <TextBlock Text="PREDICTION HISTORY" Style="{StaticResource LabelStyle}"/>
+              <DataGrid x:Name="HistoryGrid" AutoGenerateColumns="False"
+                        Background="#0D1117" Foreground="#C9D1D9"
+                        GridLinesVisibility="Horizontal" RowBackground="#161B22"
+                        AlternatingRowBackground="#0D1117" BorderThickness="0"
+                        HeadersVisibility="Column" IsReadOnly="True" Margin="0,8,0,0">
+                <DataGrid.ColumnHeaderStyle>
+                  <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="#21262D"/>
+                    <Setter Property="Foreground" Value="#8B949E"/>
+                    <Setter Property="Padding"    Value="10,6"/>
+                    <Setter Property="FontSize"   Value="11"/>
+                  </Style>
+                </DataGrid.ColumnHeaderStyle>
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="File"       Binding="{Binding Filename}"  Width="180"/>
+                  <DataGridTextColumn Header="Label"      Binding="{Binding Label}"     Width="120"/>
+                  <DataGridTextColumn Header="Confidence" Binding="{Binding ConfStr}"   Width="100"/>
+                  <DataGridTextColumn Header="Risk"       Binding="{Binding Risk}"      Width="90"/>
+                  <DataGridTextColumn Header="Device"     Binding="{Binding Device}"    Width="80"/>
+                  <DataGridTextColumn Header="Time (ms)"  Binding="{Binding Ms}"        Width="90"/>
+                  <DataGridTextColumn Header="Date"       Binding="{Binding Ts}"        Width="*"/>
+                </DataGrid.Columns>
+              </DataGrid>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+      </Grid>
+    </ScrollViewer>
+
+    <!-- ── Status bar ── -->
+    <Border Grid.Row="3" Background="#161B22" BorderBrush="#30363D" BorderThickness="0,1,0,0">
+      <StackPanel Orientation="Horizontal" Margin="20,0" VerticalAlignment="Center">
+        <TextBlock x:Name="TxtStatusBar"
+                   Text="Ready — AI Medical Imaging Desktop v1.0"
+                   Foreground="#6E7681" FontSize="11"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
